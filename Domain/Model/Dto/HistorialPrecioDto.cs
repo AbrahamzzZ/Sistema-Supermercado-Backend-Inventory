@@ -9,7 +9,7 @@ namespace Domain.Model.Dto
         public decimal? PrecioVentaAnterior { get; set; }
         public decimal? PrecioVentaNuevo { get; set; }
         public string? Referencia { get; set; }
-        public int? IdUsuarioCreacion { get; set; }
-        public DateTime FechaCreacion { get; set; }
+        public int? Usuario_Creacion { get; set; }
+        public DateTime Fecha_Creacion { get; set; }
     }
 }
