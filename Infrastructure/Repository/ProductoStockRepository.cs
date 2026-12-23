@@ -36,10 +36,10 @@ namespace Infrastructure.Repository
                 .Where(p => p.IdProducto == idProducto)
                 .Select(p => new ProductoStockDto
                 {
-                    IdProducto = p.IdProducto,
+                    Id_Producto = p.IdProducto,
                     Stock = p.Stock,
-                    PrecioCompra = p.PrecioCompra,
-                    PrecioVenta = p.PrecioVenta
+                    Precio_Compra = p.PrecioCompra,
+                    Precio_Venta = p.PrecioVenta
                 })
                 .FirstOrDefaultAsync();
         }
@@ -51,10 +51,10 @@ namespace Infrastructure.Repository
                 .OrderBy(p => p.IdProducto)
                 .Select(p => new ProductoStockDto
                 {
-                    IdProducto = p.IdProducto,
+                    Id_Producto = p.IdProducto,
                     Stock = p.Stock,
-                    PrecioCompra = p.PrecioCompra,
-                    PrecioVenta = p.PrecioVenta
+                    Precio_Compra = p.PrecioCompra,
+                    Precio_Venta = p.PrecioVenta
                 })
                 .ToListAsync();
         }
@@ -75,8 +75,8 @@ namespace Infrastructure.Repository
                     PrecioVentaAnterior = h.PrecioVentaAnterior,
                     PrecioVentaNuevo = h.PrecioVentaNuevo,
                     Referencia = h.Referencia,
-                    IdUsuarioCreacion = h.IdUsuarioCreacion,
-                    FechaCreacion = h.FechaCreacion
+                    Usuario_Creacion = h.IdUsuarioCreacion,
+                    Fecha_Creacion = h.FechaCreacion
                 })
                 .ToListAsync();
         }
