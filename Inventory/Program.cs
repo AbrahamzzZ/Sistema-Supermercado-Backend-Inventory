@@ -35,6 +35,7 @@ builder.Services.AddRepositories();
 builder.Services.AddServices();
 builder.Services.AddValidators();
 builder.Services.AddKafkaConsumers(builder.Configuration);
+builder.Services.AddReservasStock(builder.Configuration);
 
 // URL del API Gateway (configurable: en Docker es http://gateway:8080)
 var gatewayUrl = builder.Configuration["Services:GatewayUrl"] ?? "https://localhost:7134";
