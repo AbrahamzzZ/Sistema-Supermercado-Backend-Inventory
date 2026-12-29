@@ -18,6 +18,7 @@ namespace Infrastructure.Extensions
         public static IServiceCollection AddRepositories(this IServiceCollection services)
         {
             services.AddScoped<IProductoStockRepository, ProductoStockRepository>();
+            services.AddScoped<IReservaStockRepository, ReservaStockRepository>();
             return services;
         }
 
@@ -27,6 +28,7 @@ namespace Infrastructure.Extensions
             services.AddScoped<IMasterData, MasterDataValidationService>();
             services.AddScoped<IProductoStockService, ProductoMovimientoStockService>();
             services.AddScoped<IProductoStockConsultaService, ProductoStockConsultaService>();
+            services.AddScoped<IReservaStockService, ReservaStockService>();
             services.AddScoped<MovimientoStockProcessor>();
             return services;
         }
@@ -40,7 +42,17 @@ namespace Infrastructure.Extensions
         public static IServiceCollection AddKafkaConsumers(this IServiceCollection services, IConfiguration configuration)
         {
             if (configuration.GetValue("Kafka:Enabled", true))
+            {
+                services.AddSingleton<IDlqPublisher, KafkaDlqPublisher>();
                 services.AddHostedService<MovimientoStockConsumer>();
+            }
+            return services;
+        }
+
+        public static IServiceCollection AddReservasStock(this IServiceCollection services, IConfiguration configuration)
+        {
+            if (configuration.GetValue("Reservas:LiberacionAutomatica", true))
+                services.AddHostedService<LiberadorReservasVencidas>();
             return services;
         }
     }
