@@ -75,6 +75,30 @@ namespace Domain.Migrations
                     b.ToTable("HISTORIAL_PRECIO", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Model.MensajeProcesado", b =>
+                {
+                    b.Property<Guid>("IdEvento")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID_EVENTO");
+
+                    b.Property<DateTime>("FechaProcesado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FECHA_PROCESADO")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("TOPIC");
+
+                    b.HasKey("IdEvento");
+
+                    b.ToTable("MENSAJE_PROCESADO", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Model.MovimientoStock", b =>
                 {
                     b.Property<int>("IdMovimientoStock")
@@ -127,23 +151,15 @@ namespace Domain.Migrations
                         .HasColumnType("int")
                         .HasColumnName("ID_PRODUCTO");
 
-                    b.Property<DateTime>("FechaCreacion")
+                    b.Property<DateTime>("Fecha_Creacion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasColumnName("FECHA_CREACION")
                         .HasDefaultValueSql("(sysutcdatetime())");
 
-                    b.Property<DateTime?>("FechaModificacion")
+                    b.Property<DateTime?>("Fecha_Modificacion")
                         .HasColumnType("datetime2")
                         .HasColumnName("FECHA_MODIFICACION");
-
-                    b.Property<int?>("IdUsuarioCreacion")
-                        .HasColumnType("int")
-                        .HasColumnName("ID_USUARIO_CREACION");
-
-                    b.Property<int?>("IdUsuarioModificacion")
-                        .HasColumnType("int")
-                        .HasColumnName("ID_USUARIO_MODIFICACION");
 
                     b.Property<decimal?>("PrecioCompra")
                         .HasColumnType("decimal(10, 2)")
@@ -159,9 +175,101 @@ namespace Domain.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("STOCK");
 
+                    b.Property<int?>("Usuario_Creacion")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_USUARIO_CREACION");
+
+                    b.Property<int?>("Usuario_Modificacion")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_USUARIO_MODIFICACION");
+
                     b.HasKey("IdProducto");
 
                     b.ToTable("PRODUCTO_STOCK", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Model.ReservaStock", b =>
+                {
+                    b.Property<Guid>("IdReserva")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID_RESERVA");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("ESTADO");
+
+                    b.Property<DateTime?>("FechaCierre")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FECHA_CIERRE");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FECHA_CREACION")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<DateTime>("FechaExpira")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("FECHA_EXPIRA");
+
+                    b.Property<int?>("IdUsuario")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_USUARIO");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("REFERENCIA");
+
+                    b.HasKey("IdReserva");
+
+                    b.HasIndex(new[] { "Estado", "FechaExpira" }, "IX_RESERVA_STOCK_ESTADO_EXPIRA");
+
+                    b.ToTable("RESERVA_STOCK", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RESERVA_STOCK_ESTADO", "ESTADO IN ('PENDIENTE', 'CONFIRMADA', 'LIBERADA')");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Model.ReservaStockDetalle", b =>
+                {
+                    b.Property<Guid>("IdReserva")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("ID_RESERVA");
+
+                    b.Property<int>("IdProducto")
+                        .HasColumnType("int")
+                        .HasColumnName("ID_PRODUCTO");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int")
+                        .HasColumnName("CANTIDAD");
+
+                    b.HasKey("IdReserva", "IdProducto");
+
+                    b.ToTable("RESERVA_STOCK_DETALLE", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RESERVA_STOCK_DETALLE_CANTIDAD", "CANTIDAD > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Model.ReservaStockDetalle", b =>
+                {
+                    b.HasOne("Domain.Model.ReservaStock", null)
+                        .WithMany("Detalles")
+                        .HasForeignKey("IdReserva")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Model.ReservaStock", b =>
+                {
+                    b.Navigation("Detalles");
                 });
 #pragma warning restore 612, 618
         }

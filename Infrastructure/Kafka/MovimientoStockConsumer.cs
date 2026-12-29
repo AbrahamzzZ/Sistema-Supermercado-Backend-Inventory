@@ -10,14 +10,18 @@ namespace Infrastructure.Kafka
 {
     public class MovimientoStockConsumer : BackgroundService
     {
-        public const string Topic = "movimientos-stock";
         public const string CorrelationHeader = "X-Correlation-Id";
+        public static readonly string[] Topics = { KafkaTopics.MovimientosStock, KafkaTopics.ReservasStock };
+
+        private static readonly TimeSpan EsperaReintento = TimeSpan.FromSeconds(5);
 
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<MovimientoStockConsumer> _logger;
         private readonly ConsumerConfig _config;
+        private readonly ManejadorMensajes _manejador;
 
-        public MovimientoStockConsumer(IServiceScopeFactory scopeFactory, IConfiguration configuration, ILogger<MovimientoStockConsumer> logger)
+        public MovimientoStockConsumer(IServiceScopeFactory scopeFactory, IDlqPublisher dlq, IConfiguration configuration,
+            ILogger<MovimientoStockConsumer> logger)
         {
             _scopeFactory = scopeFactory;
             _logger = logger;
@@ -28,6 +32,8 @@ namespace Infrastructure.Kafka
                 AutoOffsetReset = AutoOffsetReset.Earliest,
                 EnableAutoCommit = false
             };
+            var reintentos = new PoliticaReintentos(configuration.GetValue("Kafka:MaxIntentos", PoliticaReintentos.MaxIntentosPorDefecto));
+            _manejador = new ManejadorMensajes(ProcesarAsync, dlq, reintentos, logger);
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
@@ -39,8 +45,8 @@ namespace Infrastructure.Kafka
                 .SetErrorHandler((_, e) => _logger.LogWarning("Kafka: {Reason}", e.Reason))
                 .Build();
 
-            consumer.Subscribe(Topic);
-            _logger.LogInformation("Consumidor Kafka suscrito a {Topic}", Topic);
+            consumer.Subscribe(Topics);
+            _logger.LogInformation("Consumidor Kafka suscrito a {Topics}", string.Join(", ", Topics));
 
             try
             {
@@ -54,7 +60,7 @@ namespace Infrastructure.Kafka
                     catch (ConsumeException ex)
                     {
                         _logger.LogWarning(ex, "Error consumiendo de Kafka, reintentando en 5s");
-                        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                        await Task.Delay(EsperaReintento, stoppingToken);
                         continue;
                     }
 
@@ -64,21 +70,15 @@ namespace Infrastructure.Kafka
                     using (LogContext.PushProperty("RequestPath", $"kafka/{result.Topic}"))
                     using (LogContext.PushProperty("RequestMethod", "CONSUME"))
                     {
-                        try
+                        var accion = await _manejador.ManejarAsync(result, stoppingToken);
+                        if (accion == AccionTrasProcesar.Confirmar)
                         {
-                            await ProcesarAsync(result.Message.Value);
                             consumer.Commit(result);
                         }
-                        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                        else
                         {
-                            break;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, "Error técnico procesando el mensaje {Offset}: {Value}. Se reintentará en 5s.",
-                                result.TopicPartitionOffset, result.Message.Value);
                             consumer.Seek(result.TopicPartitionOffset);
-                            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                            await Task.Delay(EsperaReintento, stoppingToken);
                         }
                     }
                 }
@@ -90,11 +90,11 @@ namespace Infrastructure.Kafka
             }
         }
 
-        private async Task ProcesarAsync(string json)
+        private async Task<ResultadoMovimiento> ProcesarAsync(string topic, string json)
         {
             using var scope = _scopeFactory.CreateScope();
             var processor = scope.ServiceProvider.GetRequiredService<MovimientoStockProcessor>();
-            await processor.ProcesarAsync(json);
+            return await processor.ProcesarAsync(topic, json);
         }
 
         private static string? LeerHeader(Headers? headers, string nombre)
